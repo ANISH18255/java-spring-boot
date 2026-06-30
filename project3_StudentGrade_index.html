@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P3 — Student Grade API</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',sans-serif; background:#0D1B2A; color:#fff; min-height:100vh; padding:24px; }
+  h1 { font-size:1.8rem; color:#9B59B6; text-align:center; margin-bottom:4px; }
+  .subtitle { color:#5D6D7E; text-align:center; margin-bottom:28px; font-size:0.95rem; }
+  .container { max-width:720px; margin:0 auto; }
+  .card { background:#1C2B3A; border-radius:12px; padding:24px; margin-bottom:20px; }
+  h2 { font-size:0.9rem; color:#9B59B6; text-transform:uppercase; letter-spacing:1px; margin-bottom:14px; }
+  .input-row { display:flex; gap:10px; flex-wrap:wrap; }
+  input { flex:1; min-width:140px; padding:10px 14px; border-radius:8px; border:1px solid #5B2C6F; background:#0A1628; color:#fff; font-size:0.95rem; outline:none; }
+  input:focus { border-color:#9B59B6; }
+  button { padding:10px 22px; border-radius:8px; border:none; background:#5B2C6F; color:#fff; font-size:0.95rem; font-weight:bold; cursor:pointer; }
+  button:hover { background:#9B59B6; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; }
+  thead th { background:#0A1628; padding:10px 14px; text-align:left; font-size:0.85rem; color:#9B59B6; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; }
+  tbody tr { border-bottom:1px solid #1C2B3A; transition:background 0.15s; }
+  tbody tr:hover { background:#0A1628; }
+  td { padding:12px 14px; font-size:0.95rem; }
+  .grade { display:inline-block; width:38px; height:38px; border-radius:50%; font-size:1rem; font-weight:bold; text-align:center; line-height:38px; }
+  .grade.Ap { background:#0A2E18; color:#27AE60; }
+  .grade.A  { background:#0A2E18; color:#52BE80; }
+  .grade.B  { background:#1A3A5C; color:#5BA4D0; }
+  .grade.C  { background:#3D2B00; color:#D4AC0D; }
+  .grade.F  { background:#3D0C0C; color:#C0392B; }
+  .marks-bar { background:#0A1628; border-radius:20px; height:8px; overflow:hidden; margin-top:4px; }
+  .marks-fill { height:100%; border-radius:20px; background:linear-gradient(90deg,#9B59B6,#27AE60); }
+  .empty { text-align:center; color:#5D6D7E; padding:24px; font-style:italic; }
+  .top-banner { background:#0A1628; border-radius:8px; padding:12px 16px; margin-bottom:16px; display:flex; align-items:center; gap:16px; border-left:4px solid #27AE60; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Student Grade Register</h1>
+  <p class="subtitle">Project 3 — Spring Boot Workshop | Anuj Dwivedi</p>
+
+  <div class="card">
+    <h2>Register Student</h2>
+    <div class="input-row">
+      <input type="text" id="nameInput" placeholder="Student name e.g. Priya" onkeypress="if(event.key==='Enter')addStudent()">
+      <input type="number" id="marksInput" placeholder="Marks (0–100)" min="0" max="100" onkeypress="if(event.key==='Enter')addStudent()">
+      <button onclick="addStudent()">+ Add Student</button>
+    </div>
+    <p style="font-size:0.8rem;color:#5D6D7E;margin-top:8px;">Grade is calculated automatically by Spring Boot: 90+=A+, 80+=A, 70+=B, 60+=C, below=F</p>
+  </div>
+
+  <div id="topBanner" style="display:none"></div>
+
+  <div class="card">
+    <h2>Class Register</h2>
+    <div id="studentTable"><div class="empty">Loading from Spring Boot...</div></div>
+  </div>
+</div>
+
+<script>
+const BASE = "http://localhost:8080";
+
+function gradeClass(g) {
+  if(g==="A+") return "Ap"; return g;
+}
+
+async function loadStudents() {
+  const container = document.getElementById("studentTable");
+  try {
+    const res = await fetch(BASE + "/students");
+    const students = await res.json();
+    if (students.length === 0) {
+      container.innerHTML = '<div class="empty">No students yet. Register one above!</div>';
+      document.getElementById("topBanner").style.display="none";
+      return;
+    }
+    const top = students.reduce((a,b)=>a.marks>b.marks?a:b);
+    const avg = Math.round(students.reduce((s,st)=>s+st.marks,0)/students.length);
+    const banner = document.getElementById("topBanner");
+    banner.style.display="flex";
+    banner.innerHTML = `
+      <div class="top-banner" style="width:100%;margin-bottom:0">
+        <span style="font-size:1.5rem">🏆</span>
+        <div>
+          <div style="font-size:0.85rem;color:#5D6D7E;">Top Student</div>
+          <div style="font-size:1.1rem;font-weight:bold">${top.name} — ${top.marks}/100 (${top.grade})</div>
+        </div>
+        <div style="margin-left:auto;text-align:right">
+          <div style="font-size:0.8rem;color:#5D6D7E;">Class Average</div>
+          <div style="font-size:1.2rem;font-weight:bold;color:#9B59B6">${avg}/100</div>
+        </div>
+      </div>
+    `;
+    container.innerHTML = `
+      <table>
+        <thead><tr><th>#</th><th>Name</th><th>Marks</th><th>Grade</th></tr></thead>
+        <tbody>${students.map((st,i)=>`
+          <tr>
+            <td style="color:#5D6D7E">${i+1}</td>
+            <td style="font-weight:600">${st.name}</td>
+            <td>
+              <div>${st.marks}/100</div>
+              <div class="marks-bar"><div class="marks-fill" style="width:${st.marks}%"></div></div>
+            </td>
+            <td><span class="grade ${gradeClass(st.grade)}">${st.grade}</span></td>
+          </tr>
+        `).join("")}</tbody>
+      </table>
+    `;
+  } catch(e) {
+    container.innerHTML = '<div class="empty">Cannot connect to Spring Boot. Is your app running? Did you add @CrossOrigin?</div>';
+  }
+}
+
+async function addStudent() {
+  const name  = document.getElementById("nameInput").value.trim();
+  const marks = parseInt(document.getElementById("marksInput").value);
+  if (!name)          { alert("Enter student name"); return; }
+  if (isNaN(marks) || marks<0 || marks>100) { alert("Enter valid marks (0–100)"); return; }
+  try {
+    await fetch(BASE + "/students", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({name, marks})
+    });
+    document.getElementById("nameInput").value  = "";
+    document.getElementById("marksInput").value = "";
+    loadStudents();
+  } catch(e) { alert("Error: "+e.message); }
+}
+
+loadStudents();
+</script>
+</body>
+</html>

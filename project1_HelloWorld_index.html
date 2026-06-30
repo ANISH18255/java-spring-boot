@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P1 — Hello World API</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: 'Segoe UI', sans-serif; background:#0D1B2A; color:#fff; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; }
+  h1 { font-size:2rem; color:#00C9A7; margin-bottom:8px; }
+  .subtitle { color:#5D6D7E; margin-bottom:32px; font-size:1rem; }
+  .card { background:#1C2B3A; border-radius:12px; padding:28px; width:100%; max-width:520px; margin-bottom:20px; box-shadow:0 4px 20px rgba(0,0,0,0.4); }
+  .card h2 { font-size:1rem; color:#00C9A7; margin-bottom:12px; text-transform:uppercase; letter-spacing:1px; }
+  .result-box { background:#0A1628; border-radius:8px; padding:16px; font-size:1.2rem; font-weight:bold; color:#27AE60; min-height:48px; word-break:break-word; border:1px solid #1A5276; }
+  .input-row { display:flex; gap:10px; margin-top:10px; }
+  input { flex:1; padding:10px 14px; border-radius:8px; border:1px solid #1A5276; background:#0A1628; color:#fff; font-size:1rem; outline:none; }
+  input:focus { border-color:#00C9A7; }
+  button { padding:10px 22px; border-radius:8px; border:none; background:#0B7A75; color:#fff; font-size:1rem; font-weight:bold; cursor:pointer; transition:background 0.2s; }
+  button:hover { background:#00C9A7; color:#0D1B2A; }
+  .status { font-size:0.8rem; color:#5D6D7E; margin-top:8px; }
+  .tag { display:inline-block; background:#1A5276; color:#00C9A7; font-size:0.75rem; font-weight:bold; padding:2px 10px; border-radius:20px; margin-bottom:10px; }
+</style>
+</head>
+<body>
+<h1>Hello World API</h1>
+<p class="subtitle">Project 1 — Spring Boot Workshop | Anuj Dwivedi</p>
+
+<div class="card">
+  <span class="tag">GET /hello</span>
+  <h2>Basic Hello</h2>
+  <div class="result-box" id="helloResult">Click the button below...</div>
+  <div class="input-row" style="margin-top:14px;">
+    <button onclick="fetchHello()">Say Hello</button>
+  </div>
+  <p class="status" id="helloStatus"></p>
+</div>
+
+<div class="card">
+  <span class="tag">GET /hello/{name}</span>
+  <h2>Personalised Greeting</h2>
+  <div class="result-box" id="greetResult">Enter your name and click Greet...</div>
+  <div class="input-row">
+    <input type="text" id="nameInput" placeholder="Enter your name" onkeypress="if(event.key==='Enter')fetchGreet()">
+    <button onclick="fetchGreet()">Greet Me</button>
+  </div>
+  <p class="status" id="greetStatus"></p>
+</div>
+
+<script>
+const BASE = "http://localhost:8080";
+
+async function fetchHello() {
+  const box = document.getElementById("helloResult");
+  const sta = document.getElementById("helloStatus");
+  try {
+    const res = await fetch(BASE + "/hello");
+    const text = await res.text();
+    box.textContent = text;
+    box.style.color = "#27AE60";
+    sta.textContent = "Status: " + res.status + " OK";
+  } catch(e) {
+    box.textContent = "Cannot connect to Spring Boot. Is the app running on port 8080?";
+    box.style.color = "#C0392B";
+    sta.textContent = "Error: " + e.message;
+  }
+}
+
+async function fetchGreet() {
+  const name = document.getElementById("nameInput").value.trim() || "Student";
+  const box  = document.getElementById("greetResult");
+  const sta  = document.getElementById("greetStatus");
+  try {
+    const res = await fetch(BASE + "/hello/" + encodeURIComponent(name));
+    const text = await res.text();
+    box.textContent = text;
+    box.style.color = "#00C9A7";
+    sta.textContent = "Status: " + res.status + " OK";
+  } catch(e) {
+    box.textContent = "Cannot connect. Make sure @CrossOrigin is added to your controller.";
+    box.style.color = "#C0392B";
+    sta.textContent = "Error: " + e.message;
+  }
+}
+</script>
+</body>
+</html>

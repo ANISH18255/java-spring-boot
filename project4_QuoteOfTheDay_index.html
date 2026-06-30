@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P4 — Quote of the Day API</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',sans-serif; background:#0D1B2A; color:#fff; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; }
+  h1 { font-size:1.8rem; color:#CA6F1E; margin-bottom:4px; text-align:center; }
+  .subtitle { color:#5D6D7E; margin-bottom:32px; text-align:center; font-size:0.95rem; }
+  .container { width:100%; max-width:580px; }
+  .quote-card { background:#1C2B3A; border-radius:16px; padding:36px 32px; text-align:center; margin-bottom:20px; box-shadow:0 8px 32px rgba(0,0,0,0.5); border-top:4px solid #CA6F1E; position:relative; min-height:180px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .quote-icon { font-size:2.5rem; color:#CA6F1E; margin-bottom:16px; opacity:0.6; }
+  .quote-text { font-size:1.3rem; line-height:1.6; color:#ECF0F1; font-style:italic; margin-bottom:18px; }
+  .quote-author { font-size:0.95rem; color:#CA6F1E; font-weight:bold; letter-spacing:0.5px; }
+  .quote-id { position:absolute; top:12px; right:16px; font-size:0.75rem; color:#5D6D7E; }
+  .btn-row { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom:20px; }
+  button { padding:12px 28px; border-radius:10px; border:none; font-size:1rem; font-weight:bold; cursor:pointer; transition:all 0.2s; }
+  .btn-main { background:#CA6F1E; color:#fff; }
+  .btn-main:hover { background:#E67E22; transform:scale(1.03); }
+  .btn-all  { background:#1C2B3A; color:#CA6F1E; border:1px solid #CA6F1E; }
+  .btn-all:hover  { background:#CA6F1E; color:#fff; }
+  .all-quotes { background:#1C2B3A; border-radius:12px; padding:20px; }
+  .all-quotes h2 { font-size:0.85rem; color:#CA6F1E; text-transform:uppercase; letter-spacing:1px; margin-bottom:14px; }
+  .q-row { padding:10px 0; border-bottom:1px solid #1A5276; font-size:0.95rem; }
+  .q-row:last-child { border-bottom:none; }
+  .q-author { font-size:0.8rem; color:#CA6F1E; font-style:normal; }
+  .add-card { background:#1C2B3A; border-radius:12px; padding:20px; margin-bottom:20px; }
+  .add-card h2 { font-size:0.85rem; color:#CA6F1E; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; }
+  input { width:100%; padding:10px 14px; border-radius:8px; border:1px solid #CA6F1E; background:#0A1628; color:#fff; font-size:0.95rem; outline:none; margin-bottom:10px; }
+  .add-btn { background:#CA6F1E; color:#fff; width:100%; padding:10px; border-radius:8px; border:none; font-size:0.95rem; font-weight:bold; cursor:pointer; }
+  .add-btn:hover { background:#E67E22; }
+  .loading { color:#5D6D7E; font-style:italic; }
+  .spin { display:inline-block; animation:spin 1s linear infinite; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Quote of the Day</h1>
+  <p class="subtitle">Project 4 — Spring Boot Workshop | Anuj Dwivedi</p>
+
+  <div class="quote-card">
+    <div class="quote-icon">"</div>
+    <div class="quote-text" id="quoteText"><span class="loading"><span class="spin">⟳</span> Loading from Spring Boot...</span></div>
+    <div class="quote-author" id="quoteAuthor"></div>
+    <div class="quote-id" id="quoteId"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-main" onclick="loadRandom()">✦ New Random Quote</button>
+    <button class="btn-all"  onclick="toggleAll()">Show All Quotes</button>
+  </div>
+
+  <div class="add-card">
+    <h2>Add Your Own Quote</h2>
+    <input type="text" id="quoteInput"  placeholder="Quote text..." onkeypress="if(event.key==='Enter')document.getElementById('authorInput').focus()">
+    <input type="text" id="authorInput" placeholder="Author name..." onkeypress="if(event.key==='Enter')addQuote()">
+    <button class="add-btn" onclick="addQuote()">+ Add Quote</button>
+  </div>
+
+  <div id="allQuotes" style="display:none">
+    <div class="all-quotes">
+      <h2>All Quotes</h2>
+      <div id="quoteList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = "http://localhost:8080";
+let showingAll = false;
+
+async function loadRandom() {
+  const textEl   = document.getElementById("quoteText");
+  const authorEl = document.getElementById("quoteAuthor");
+  const idEl     = document.getElementById("quoteId");
+  textEl.innerHTML = '<span class="spin">⟳</span>';
+  authorEl.textContent = "";
+  try {
+    const res   = await fetch(BASE + "/quotes/random");
+    const quote = await res.json();
+    textEl.textContent   = quote.text;
+    authorEl.textContent = "— " + quote.author;
+    idEl.textContent     = "Quote #" + quote.id;
+  } catch(e) {
+    textEl.textContent   = "Cannot connect to Spring Boot on port 8080.";
+    authorEl.textContent = "Make sure your app is running and @CrossOrigin is added.";
+    idEl.textContent     = "";
+  }
+}
+
+async function loadAll() {
+  const listEl = document.getElementById("quoteList");
+  try {
+    const res    = await fetch(BASE + "/quotes");
+    const quotes = await res.json();
+    listEl.innerHTML = quotes.map(q => `
+      <div class="q-row">
+        <div style="font-style:italic">"${q.text}"</div>
+        <div class="q-author">— ${q.author}</div>
+      </div>
+    `).join("") || "<div class='loading'>No quotes yet.</div>";
+  } catch(e) {
+    listEl.innerHTML = "<div class='loading'>Cannot connect to Spring Boot.</div>";
+  }
+}
+
+function toggleAll() {
+  showingAll = !showingAll;
+  document.getElementById("allQuotes").style.display = showingAll ? "block" : "none";
+  if (showingAll) loadAll();
+}
+
+async function addQuote() {
+  const text   = document.getElementById("quoteInput").value.trim();
+  const author = document.getElementById("authorInput").value.trim();
+  if (!text || !author) { alert("Enter both quote text and author"); return; }
+  try {
+    await fetch(BASE + "/quotes", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({text, author})
+    });
+    document.getElementById("quoteInput").value  = "";
+    document.getElementById("authorInput").value = "";
+    if (showingAll) loadAll();
+    loadRandom();
+  } catch(e) { alert("Error: " + e.message); }
+}
+
+loadRandom();
+</script>
+</body>
+</html>

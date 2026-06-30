@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P2 — Task Manager API</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',sans-serif; background:#0D1B2A; color:#fff; min-height:100vh; padding:24px; }
+  h1 { font-size:1.8rem; color:#00C9A7; text-align:center; margin-bottom:4px; }
+  .subtitle { color:#5D6D7E; text-align:center; margin-bottom:28px; font-size:0.95rem; }
+  .container { max-width:680px; margin:0 auto; }
+  .card { background:#1C2B3A; border-radius:12px; padding:24px; margin-bottom:20px; box-shadow:0 4px 20px rgba(0,0,0,0.4); }
+  h2 { font-size:0.9rem; color:#00C9A7; text-transform:uppercase; letter-spacing:1px; margin-bottom:14px; }
+  .input-row { display:flex; gap:10px; flex-wrap:wrap; }
+  input,select { flex:1; min-width:140px; padding:10px 14px; border-radius:8px; border:1px solid #1A5276; background:#0A1628; color:#fff; font-size:0.95rem; outline:none; }
+  input:focus,select:focus { border-color:#00C9A7; }
+  button { padding:10px 20px; border-radius:8px; border:none; background:#0B7A75; color:#fff; font-size:0.95rem; font-weight:bold; cursor:pointer; }
+  button:hover { background:#00C9A7; color:#0D1B2A; }
+  .task-list { display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+  .task-item { display:flex; align-items:center; justify-content:space-between; background:#0A1628; border-radius:8px; padding:12px 16px; border-left:4px solid #1A5276; }
+  .task-item.DONE { border-left-color:#27AE60; opacity:0.7; }
+  .task-item.IN_PROGRESS { border-left-color:#D4AC0D; }
+  .task-item.OPEN { border-left-color:#1A5276; }
+  .task-title { font-size:1rem; font-weight:600; }
+  .task-meta { font-size:0.8rem; color:#5D6D7E; margin-top:2px; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:20px; font-size:0.75rem; font-weight:bold; }
+  .badge.OPEN { background:#1A3A5C; color:#5BA4D0; }
+  .badge.IN_PROGRESS { background:#3D2B00; color:#D4AC0D; }
+  .badge.DONE { background:#0A2E18; color:#27AE60; }
+  .del-btn { background:#3D0C0C; color:#C0392B; border:none; border-radius:6px; padding:6px 12px; cursor:pointer; font-size:0.85rem; font-weight:bold; }
+  .del-btn:hover { background:#C0392B; color:#fff; }
+  .count { background:#0B7A75; color:#fff; border-radius:20px; padding:2px 10px; font-size:0.8rem; font-weight:bold; margin-left:8px; }
+  .empty { text-align:center; color:#5D6D7E; padding:24px; font-style:italic; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Task Manager</h1>
+  <p class="subtitle">Project 2 — Spring Boot Workshop | Anuj Dwivedi</p>
+
+  <div class="card">
+    <h2>Add New Task</h2>
+    <div class="input-row">
+      <input type="text" id="titleInput" placeholder="Task title e.g. Study Spring Boot" onkeypress="if(event.key==='Enter')addTask()">
+      <select id="statusInput">
+        <option value="OPEN">OPEN</option>
+        <option value="IN_PROGRESS">IN PROGRESS</option>
+        <option value="DONE">DONE</option>
+      </select>
+      <button onclick="addTask()">+ Add Task</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>All Tasks <span class="count" id="taskCount">0</span></h2>
+    <div class="task-list" id="taskList">
+      <div class="empty">Loading tasks from Spring Boot...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = "http://localhost:8080";
+
+async function loadTasks() {
+  const list = document.getElementById("taskList");
+  try {
+    const res  = await fetch(BASE + "/tasks");
+    const tasks = await res.json();
+    document.getElementById("taskCount").textContent = tasks.length;
+    if (tasks.length === 0) {
+      list.innerHTML = '<div class="empty">No tasks yet. Add one above!</div>';
+      return;
+    }
+    list.innerHTML = tasks.map(t => `
+      <div class="task-item ${t.status}">
+        <div>
+          <div class="task-title">${t.title}</div>
+          <div class="task-meta">ID: ${t.id} &nbsp;|&nbsp; <span class="badge ${t.status}">${t.status}</span></div>
+        </div>
+        <button class="del-btn" onclick="deleteTask(${t.id})">Delete</button>
+      </div>
+    `).join("");
+  } catch(e) {
+    list.innerHTML = '<div class="empty">Cannot connect to Spring Boot on port 8080. Is your app running? Did you add @CrossOrigin?</div>';
+  }
+}
+
+async function addTask() {
+  const title  = document.getElementById("titleInput").value.trim();
+  const status = document.getElementById("statusInput").value;
+  if (!title) { alert("Please enter a task title"); return; }
+  try {
+    await fetch(BASE + "/tasks", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({title, status})
+    });
+    document.getElementById("titleInput").value = "";
+    loadTasks();
+  } catch(e) { alert("Error: " + e.message); }
+}
+
+async function deleteTask(id) {
+  try {
+    await fetch(BASE + "/tasks/" + id, {method:"DELETE"});
+    loadTasks();
+  } catch(e) { alert("Error: " + e.message); }
+}
+
+loadTasks();
+setInterval(loadTasks, 5000);
+</script>
+</body>
+</html>
